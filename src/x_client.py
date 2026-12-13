@@ -7,7 +7,7 @@ from typing import Any, cast
 
 try:
     import requests
-except ImportError:
+except ImportError:  # pragma: no cover
     requests = None  # type: ignore[assignment]
 
 from auth import UnifiedAuth
