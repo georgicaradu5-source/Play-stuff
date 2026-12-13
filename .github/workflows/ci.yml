@@ -35,7 +35,7 @@ jobs:
       - name: Flake8 (critical errors only)
         run: flake8 src --select=E9,F63,F7,F82
 
-  test:
+  tests:
     name: Tests + Ruff + Mypy + Coverage (critical)
     runs-on: ${{ matrix.os }}
     strategy:
@@ -194,3 +194,47 @@ jobs:
       - name: Run pip-audit (advisory only)
         run: |
           pip-audit -r requirements.txt || true
+
+  # Branch protection on main requires checks named exactly "dry-run-gate" and "test".
+  dry-run-gate:
+    name: dry-run-gate
+    runs-on: ubuntu-latest
+    env:
+      X_AUTH_MODE: oauth2
+      X_CLIENT_ID: dummy_client_id_for_testing
+      X_CLIENT_SECRET: dummy_client_secret_for_testing
+      X_REDIRECT_URI: http://localhost:8080/callback
+      ENABLE_TELEMETRY: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'requirements.txt'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Dry-run both modes with the safe config (no API calls)
+        run: python src/main.py --config config.safe-first-run.yaml --dry-run true --mode both
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [lint, tests, test-telemetry-no-extras, test-telemetry-with-extras]
+    steps:
+      - name: All test jobs passed
+        run: |
+          echo "lint=${{ needs.lint.result }} tests=${{ needs.tests.result }}"
+          echo "no-extras=${{ needs.test-telemetry-no-extras.result }} with-extras=${{ needs.test-telemetry-with-extras.result }}"
+          [ "${{ needs.lint.result }}" = "success" ] || exit 1
+          [ "${{ needs.tests.result }}" = "success" ] || exit 1
+          [ "${{ needs.test-telemetry-no-extras.result }}" = "success" ] || exit 1
+          [ "${{ needs.test-telemetry-with-extras.result }}" = "success" ] || exit 1
