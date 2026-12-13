@@ -54,7 +54,7 @@ def test_enabled_with_provider_installed_creates_spans():
     We don't verify the exact spans created because the provider creates its own
     tracer provider with console/OTLP exporters.
     """
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
     pytest.importorskip("opentelemetry.sdk.trace")
 
     from src.telemetry import init_telemetry, is_telemetry_enabled, start_span

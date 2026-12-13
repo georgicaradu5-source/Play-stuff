@@ -8,7 +8,7 @@ from typing import Any, cast
 try:
     import requests
 except ImportError:
-    requests = None
+    requests = None  # type: ignore[assignment]
 
 from auth import UnifiedAuth
 from reliability import DEFAULT_TIMEOUT, request_with_retries

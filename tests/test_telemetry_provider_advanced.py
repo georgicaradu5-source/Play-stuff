@@ -6,6 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+pytest.importorskip("opentelemetry.sdk")
+
 repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 src_dir = os.path.join(repo_root, "src")
 if src_dir not in sys.path:
