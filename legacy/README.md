@@ -20,6 +20,9 @@ Sprint planning, milestone reports, coverage analysis, and implementation tracki
 - `REPOSITORY_ANALYSIS.md` — Codebase structure analysis
 - `SPRINT_2_BACKLOG.md` — Sprint 2 planning
 
+**Session Reports:**
+- `SESSION_SUMMARY.md`, `COMPLETION_REPORT.md` — Nov 2025 cleanup/coverage session reports (moved from repo root)
+
 **Superseded Documentation:**
 - `OBSERVABILITY-root-old.md` → Now `docs/observability/`
 - `QUICKSTART-root-old.md` → Now `docs/guides/QUICKSTART.md`
