@@ -121,19 +121,41 @@ python src/main.py --mode both --plan free
 ```
 x-agent-unified/
 +-- src/
+|   +-- main.py              # CLI entry point
+|   +-- api/                 # API layer: low-level X HTTP client and endpoint URLs
+|   |   +-- client.py
+|   |   +-- endpoints.py
+|   +-- business/            # Business layer: what to post and what to act on
+|   |   +-- content.py       #   templates, post and reply generation
+|   |   +-- filters.py       #   which posts are worth acting on
+|   +-- orchestration/       # Orchestration layer: when and in what order to act
+|   |   +-- engine.py        #   time windows, post/interact runs, scheduler
 |   +-- auth.py              # Dual auth: Tweepy + OAuth 2.0 PKCE
 |   +-- x_client.py          # Unified X API client
 |   +-- budget.py            # Budget manager with plan tiers
 |   +-- rate_limiter.py      # Rate limit guard
+|   +-- reliability.py       # Retries, timeouts, idempotency helpers
 |   +-- storage.py           # SQLite storage
-|   +-- scheduler.py         # Time-window scheduler
-|   +-- actions.py           # Template-based actions
 |   +-- learn.py             # Thompson Sampling learning
-|   +-- main.py              # CLI entry point
+|   +-- config_schema.py     # Optional Pydantic config validation
+|   +-- telemetry.py         # Optional OpenTelemetry tracing (off by default)
+|   +-- telemetry_core/      # Telemetry providers
+|   +-- scheduler.py         # Compatibility shim -> orchestration.engine
+|   +-- actions.py           # Compatibility shim -> business + orchestration
 +-- config.yaml              # Configuration
 +-- .env                     # Credentials
 +-- README.md
 ```
+
+### Layers
+
+The code is split into three layers (see [issue #38](https://github.com/georgicaradu5-source/Play-stuff/issues/38)):
+
+1. **Orchestration** (`src/orchestration/`) decides *when* to act: it checks weekdays and time windows, then runs posting and interaction.
+2. **Business** (`src/business/`) decides *what* to do: it picks templates, writes posts and replies, and filters which posts to act on.
+3. **API** (`src/api/`) handles *how* to talk to X: HTTP calls and endpoint URLs. `x_client.py` is still the client the agent uses; `src/api/` is the foundation it can move onto.
+
+`scheduler.py` and `actions.py` only forward to the new modules, so older imports keep working. New code should import from `orchestration`, `business` and `api` directly. Progress notes: [`docs/roadmap/MODULARIZATION_PROGRESS.md`](docs/roadmap/MODULARIZATION_PROGRESS.md).
 
 ### Legacy Code Reference
 
