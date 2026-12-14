@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import random
 import time
 from collections.abc import Callable
@@ -62,7 +63,8 @@ class RateLimiter:
         if remaining < min_remaining:
             now = time.time()
             wait_seconds = max(0, reset - now)
-            return False, int(wait_seconds)
+            # Round up: a reset less than a second away must still cause a wait.
+            return False, math.ceil(wait_seconds)
 
         return True, None
 
