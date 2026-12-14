@@ -58,7 +58,7 @@ class XClient:
             raise RuntimeError("Not authenticated. Run with --authorize first.")
         return token
 
-    def _oauth2_request(
+    def _send_request(
         self,
         method: str,
         url: str,
@@ -130,7 +130,7 @@ class XClient:
                     "Content-Type": "application/json",
                 }
                 params = {"user.fields": "id,username,name,description"}
-                resp = self._oauth2_request("GET", url, headers=headers, params=params, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("GET", url, headers=headers, params=params, timeout=DEFAULT_TIMEOUT)
                 result = resp.json()
 
                 if "data" in result and "id" in result["data"]:
@@ -174,7 +174,7 @@ class XClient:
                 url = f"{self.BASE_URL_V2}/users/by/username/{username}"
                 headers = {"Authorization": f"Bearer {self._oauth2_token()}"}
                 params = {"user.fields": "id,username,name,description,public_metrics"}
-                resp = self._oauth2_request("GET", url, headers=headers, params=params, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("GET", url, headers=headers, params=params, timeout=DEFAULT_TIMEOUT)
                 return resp.json()
 
     # ============================================================================
@@ -208,7 +208,7 @@ class XClient:
                     raise RuntimeError("requests library not installed")
                 url = f"{self.BASE_URL_V2}/tweets/{tweet_id}"
                 headers = {"Authorization": f"Bearer {self._oauth2_token()}"}
-                resp = self._oauth2_request("GET", url, headers=headers, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("GET", url, headers=headers, timeout=DEFAULT_TIMEOUT)
                 return resp.json()
 
     def create_post(
@@ -264,7 +264,7 @@ class XClient:
                 if quote_tweet_id:
                     payload["quote_tweet_id"] = quote_tweet_id
 
-                resp = self._oauth2_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
                 return resp.json()
 
     def search_recent(self, query: str, max_results: int = 20) -> list[dict[str, Any]]:
@@ -330,7 +330,7 @@ class XClient:
                     }
                     if next_token:
                         params["next_token"] = next_token
-                    resp = self._oauth2_request("GET", url, headers=headers, params=params, timeout=DEFAULT_TIMEOUT)
+                    resp = self._send_request("GET", url, headers=headers, params=params, timeout=DEFAULT_TIMEOUT)
                     data = resp.json()
                     tweets = data.get("data", [])
                     users_list = data.get("includes", {}).get("users", [])
@@ -374,7 +374,7 @@ class XClient:
 
                 url = f"{self.BASE_URL_V2}/tweets/{tweet_id}"
                 headers = {"Authorization": f"Bearer {self._oauth2_token()}"}
-                resp = self._oauth2_request("DELETE", url, headers=headers, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("DELETE", url, headers=headers, timeout=DEFAULT_TIMEOUT)
                 data = resp.json()
                 return data.get("data", {}).get("deleted", False)
 
@@ -412,7 +412,7 @@ class XClient:
                     "Content-Type": "application/json",
                 }
                 payload = {"tweet_id": tweet_id}
-                resp = self._oauth2_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
                 data = resp.json()
                 return data.get("data", {}).get("liked", False)
 
@@ -442,7 +442,7 @@ class XClient:
 
                 url = f"{self.BASE_URL_V2}/users/{self.me_id}/likes/{tweet_id}"
                 headers = {"Authorization": f"Bearer {self._oauth2_token()}"}
-                resp = self._oauth2_request("DELETE", url, headers=headers, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("DELETE", url, headers=headers, timeout=DEFAULT_TIMEOUT)
                 data = resp.json()
                 return data.get("data", {}).get("liked", False)
 
@@ -476,7 +476,7 @@ class XClient:
                     "Content-Type": "application/json",
                 }
                 payload = {"tweet_id": tweet_id}
-                resp = self._oauth2_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
                 data = resp.json()
                 return data.get("data", {}).get("retweeted", False)
 
@@ -506,7 +506,7 @@ class XClient:
 
                 url = f"{self.BASE_URL_V2}/users/{self.me_id}/retweets/{tweet_id}"
                 headers = {"Authorization": f"Bearer {self._oauth2_token()}"}
-                self._oauth2_request("DELETE", url, headers=headers, timeout=DEFAULT_TIMEOUT)
+                self._send_request("DELETE", url, headers=headers, timeout=DEFAULT_TIMEOUT)
                 return True
 
     def follow_user(self, user_id: str) -> bool:
@@ -539,7 +539,7 @@ class XClient:
                     "Content-Type": "application/json",
                 }
                 payload = {"target_user_id": user_id}
-                resp = self._oauth2_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
+                resp = self._send_request("POST", url, headers=headers, json_body=payload, timeout=DEFAULT_TIMEOUT)
                 data = resp.json()
                 return data.get("data", {}).get("following", False)
 
