@@ -11,6 +11,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+from tests.oauth2_fakes import fake_oauth2_auth  # noqa: E402
 from x_client import XClient  # noqa: E402
 
 
@@ -55,7 +56,7 @@ def test_create_post_variants_and_retry_and_4xx(monkeypatch):
 
     monkeypatch.setattr(rel, "requests", fake_requests, raising=False)
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(cast(Any, auth))
 
     res = client.create_post("hello world", reply_to="123", media_ids=["m1", "m2"], quote_tweet_id="789")
@@ -77,7 +78,7 @@ def test_create_post_variants_and_retry_and_4xx(monkeypatch):
 
 def test_upload_media_behavior_oauth2_and_tweepy(monkeypatch):
     # OAuth2 mode should raise NotImplementedError
-    oauth_auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    oauth_auth = fake_oauth2_auth("token")
     client_oauth = XClient(cast(Any, oauth_auth))
     with pytest.raises(NotImplementedError):
         client_oauth.upload_media("/tmp/file.png")
@@ -118,7 +119,7 @@ def test_search_recent_oauth2_mapping(monkeypatch):
 
     monkeypatch.setattr(rel, "requests", fake_requests, raising=False)
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(cast(Any, auth))
     results = client.search_recent("foo")
     assert len(results) == 2
@@ -147,7 +148,7 @@ def test_like_unlike_and_delete_paths(monkeypatch):
     fake_unlike, _ = make_fake_requests(seq_unlike)
     fake_delete, _ = make_fake_requests(seq_del)
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(cast(Any, auth))
 
     # like
@@ -171,7 +172,7 @@ def test_get_user_by_username_404_raises(monkeypatch):
 
     monkeypatch.setattr(rel, "requests", fake_requests, raising=False)
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(cast(Any, auth))
     import pytest
 

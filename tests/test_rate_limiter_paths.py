@@ -439,3 +439,12 @@ def test_backoff_base_configurable():
         # With base 3: first ~3^0=1, second ~3^1=3
         assert delays[0] < 2  # ~1 + jitter
         assert delays[1] > 3  # ~3 + jitter
+
+
+def test_can_call_rounds_partial_second_up():
+    """A reset less than one second away still asks the caller to wait."""
+    rl = RateLimiter()
+    rl.limits["endpoint"] = {"limit": 100, "remaining": 0, "reset": time.time() + 0.3}
+    can_call, wait_seconds = rl.can_call("endpoint")
+    assert can_call is False
+    assert wait_seconds == 1

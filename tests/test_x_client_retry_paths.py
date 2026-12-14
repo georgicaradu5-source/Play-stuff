@@ -4,10 +4,11 @@ Test retry, backoff, and HTTP error handling in x_client and reliability modules
 Focus: 429 rate limits, 500/503 errors, timeouts, idempotency keys.
 """
 
-import types
 from unittest.mock import patch
 
 import pytest
+
+from tests.oauth2_fakes import fake_oauth2_auth  # noqa: E402
 
 
 class FakeResponse:
@@ -108,7 +109,7 @@ def test_xclient_get_me_oauth2_dry_run():
     """Test get_me() in OAuth2 mode with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.get_me()
@@ -121,7 +122,7 @@ def test_xclient_get_user_dry_run():
     """Test get_user_by_username() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.get_user_by_username("testuser")
@@ -134,7 +135,7 @@ def test_xclient_get_tweet_dry_run():
     """Test get_tweet() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.get_tweet("12345")
@@ -147,7 +148,7 @@ def test_xclient_create_post_dry_run():
     """Test create_post() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.create_post("Test tweet for dry run mode")
@@ -160,7 +161,7 @@ def test_xclient_search_recent_dry_run():
     """Test search_recent() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.search_recent("test query", max_results=10)
@@ -172,7 +173,7 @@ def test_xclient_delete_post_dry_run():
     """Test delete_post() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.delete_post("12345")
@@ -184,7 +185,7 @@ def test_xclient_like_post_dry_run():
     """Test like_post() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.like_post("12345")
@@ -196,7 +197,7 @@ def test_xclient_unlike_post_dry_run():
     """Test unlike_post() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.unlike_post("12345")
@@ -208,7 +209,7 @@ def test_xclient_retweet_dry_run():
     """Test retweet() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.retweet("12345")
@@ -220,7 +221,7 @@ def test_xclient_unretweet_dry_run():
     """Test unretweet() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.unretweet("12345")
@@ -232,7 +233,7 @@ def test_xclient_follow_user_dry_run():
     """Test follow_user() with dry_run=True."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth, dry_run=True)
 
     result = client.follow_user("67890")
@@ -253,7 +254,7 @@ def test_xclient_oauth2_like_post_not_authenticated():
     """Test like_post() OAuth2 mode raises when not authenticated."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token=None)
+    auth = fake_oauth2_auth(None)
     client = XClient(auth)
 
     with pytest.raises(RuntimeError, match="Not authenticated"):
@@ -264,7 +265,7 @@ def test_xclient_oauth2_unlike_post_not_authenticated():
     """Test unlike_post() OAuth2 mode raises when not authenticated."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token=None)
+    auth = fake_oauth2_auth(None)
     client = XClient(auth)
 
     with pytest.raises(RuntimeError, match="Not authenticated"):
@@ -275,7 +276,7 @@ def test_xclient_oauth2_retweet_not_authenticated():
     """Test retweet() OAuth2 mode raises when not authenticated."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token=None)
+    auth = fake_oauth2_auth(None)
     client = XClient(auth)
 
     with pytest.raises(RuntimeError, match="Not authenticated"):
@@ -286,7 +287,7 @@ def test_xclient_oauth2_unretweet_not_authenticated():
     """Test unretweet() OAuth2 mode raises when not authenticated."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token=None)
+    auth = fake_oauth2_auth(None)
     client = XClient(auth)
 
     with pytest.raises(RuntimeError, match="Not authenticated"):
@@ -297,7 +298,7 @@ def test_xclient_oauth2_follow_user_not_authenticated():
     """Test follow_user() OAuth2 mode raises when not authenticated."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token=None)
+    auth = fake_oauth2_auth(None)
     client = XClient(auth)
 
     with pytest.raises(RuntimeError, match="Not authenticated"):
