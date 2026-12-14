@@ -120,7 +120,7 @@ class TestSchedulerSpanExceptions:
         }
 
         # Mock datetime to be a weekday
-        with patch("scheduler.datetime") as mock_dt:
+        with patch("orchestration.engine.datetime") as mock_dt:
             mock_dt.today.return_value.isoweekday.return_value = 3  # Wednesday
 
             # Should complete without raising exception
