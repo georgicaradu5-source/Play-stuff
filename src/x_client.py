@@ -58,20 +58,34 @@ class XClient:
             raise RuntimeError("Not authenticated. Run with --authorize first.")
         return token
 
-    def _oauth2_request(self, method: str, url: str, *, headers: dict[str, str], **kwargs: Any) -> Any:
+    def _oauth2_request(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: dict[str, str],
+        params: dict[str, Any] | None = None,
+        json_body: Any | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+    ) -> Any:
         """Send an OAuth 2.0 request; on 401, refresh the access token once and retry."""
         try:
-            return request_with_retries(method, url, headers=headers, **kwargs)
+            return request_with_retries(
+                method, url, headers=headers, params=params, json_body=json_body, timeout=timeout
+            )
         except Exception as exc:
             response = getattr(exc, "response", None)
             if getattr(response, "status_code", None) != 401:
                 raise
             try:
-                token = self.auth.refresh_oauth2_token()
+                new_access = self.auth.refresh_oauth2_token()
             except RuntimeError:
                 raise exc from None
-            retry_headers = {**headers, "Authorization": f"Bearer {token}"}
-            return request_with_retries(method, url, headers=retry_headers, **kwargs)
+            retry_headers = dict(headers)
+            retry_headers["Authorization"] = f"Bearer {new_access}"
+            return request_with_retries(
+                method, url, headers=retry_headers, params=params, json_body=json_body, timeout=timeout
+            )
 
     # ============================================================================
     # USER METHODS
