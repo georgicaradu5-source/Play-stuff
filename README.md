@@ -1,6 +1,27 @@
 
 # X Agent - Unified Production-Ready Autonomous X (Twitter) Agent
 
+> ## Project status: concluded (December 2026)
+>
+> Development has stopped and the repository is kept as a reference. The code, tests and CI are complete and green, but the X API no longer supports the original idea at a reasonable cost.
+>
+> **Why**
+>
+> - Since February 2026 the X API is **pay-per-use** with no general free tier. Every request is paid from prepaid credits; when they run out, requests fail with `402 credits depleted`.
+> - Listed prices (December 2026): creating a post **$0.015**, a post with a link **$0.20**, reading posts from search about **$0.005 per post returned**, owned reads $0.001. Prices change; the Developer Console is authoritative.
+> - **Likes and follows are no longer available** through the self-serve API, so most of the interaction mode (`like`, `follow`) cannot work.
+>
+> **What a live run would cost with `config.example.yaml`** (3 windows a day, weekdays, about 66 runs a month): posts about $1, search reads about $20, replies up to about $9, so **roughly $30 a month**, while likes and follows would be rejected. Growth through automated engagement at a larger scale would cost far more, mainly in reads.
+>
+> **Known gaps if revived**
+>
+> - `BudgetManager` counts requests against the old monthly tiers (`free`: 100 reads / 500 writes), not dollars, and the interaction phase does not check the budget at all.
+> - Remove `like` / `follow` actions, and track spend in dollars before any live run.
+>
+> **Repository state:** the scheduled dry run, Live Post and Branch Cleanup workflows are disabled, and Dependabot version updates are turned off.
+>
+> Sources: [X API pricing](https://docs.x.com/x-api/getting-started/pricing), [X API changelog](https://docs.x.com/changelog), [Response codes and errors](https://docs.x.com/x-api/fundamentals/response-codes-and-errors).
+
 [![CI](https://github.com/georgicaradu5-source/Play-stuff/actions/workflows/ci.yml/badge.svg)](https://github.com/georgicaradu5-source/Play-stuff/actions/workflows/ci.yml)
 [![Codecov](https://codecov.io/gh/georgicaradu5-source/Play-stuff/branch/main/graph/badge.svg)](https://codecov.io/gh/georgicaradu5-source/Play-stuff)
 [![CodeQL](https://github.com/georgicaradu5-source/Play-stuff/actions/workflows/codeql.yml/badge.svg)](https://github.com/georgicaradu5-source/Play-stuff/actions/workflows/codeql.yml)
