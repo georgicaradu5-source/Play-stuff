@@ -43,23 +43,30 @@ jobs:
           pip install -r requirements.txt
 
       - name: Configure production environment
+        # Secrets are passed as environment variables, never pasted into the script text.
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REDIRECT_URI: ${{ secrets.X_REDIRECT_URI }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          X_TOKEN_JSON: ${{ secrets.X_TOKEN_JSON }}
         run: |
-          # Create .env from production secrets
-          cat << EOF > .env
-          X_AUTH_MODE=oauth2
-          X_CLIENT_ID=${{ secrets.X_CLIENT_ID }}
-          X_CLIENT_SECRET=${{ secrets.X_CLIENT_SECRET }}
-          X_REDIRECT_URI=${{ secrets.X_REDIRECT_URI }}
-          OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}
-          AUTOMATION_LEVEL=maximum
-          HUMAN_APPROVAL_REQUIRED=false
-          ENABLE_TELEMETRY=true
-          OTEL_SERVICE_NAME=x-agent-production
-          EOF
+          umask 077  # .env and .token.json readable only by the runner user
+          {
+            echo "X_AUTH_MODE=oauth2"
+            printf 'X_CLIENT_ID=%s\n' "$X_CLIENT_ID"
+            printf 'X_CLIENT_SECRET=%s\n' "$X_CLIENT_SECRET"
+            printf 'X_REDIRECT_URI=%s\n' "$X_REDIRECT_URI"
+            printf 'OPENAI_API_KEY=%s\n' "$OPENAI_API_KEY"
+            echo "AUTOMATION_LEVEL=maximum"
+            echo "HUMAN_APPROVAL_REQUIRED=false"
+            echo "ENABLE_TELEMETRY=true"
+            echo "OTEL_SERVICE_NAME=x-agent-production"
+          } > .env
 
-          # Copy production token (OAuth2 mode)
-          if [[ -n "${{ secrets.X_TOKEN_JSON }}" ]]; then
-            echo '${{ secrets.X_TOKEN_JSON }}' > .token.json
+          # Production token (OAuth2 mode)
+          if [ -n "$X_TOKEN_JSON" ]; then
+            printf '%s' "$X_TOKEN_JSON" > .token.json
           fi
 
       - name: Production safety preflight
@@ -109,7 +116,8 @@ jobs:
         if: always()
         with:
           name: production-deployment-logs
-          path: |
-            logs/
-            data/agent_unified.db
-          retention-days: 90
+          # Logs only: the agent database is not uploaded, because artifacts of a
+          # public repository can be downloaded by any signed-in GitHub user.
+          path: logs/
+          if-no-files-found: ignore
+          retention-days: 7

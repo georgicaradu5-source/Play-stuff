@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import secrets
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Literal
@@ -34,11 +35,13 @@ class OAuthCallbackHandler(BaseHTTPRequestHandler):
     """HTTP server to capture OAuth 2.0 callback."""
 
     auth_code: str | None = None
+    returned_state: str | None = None
 
     def do_GET(self) -> None:
         query = parse_qs(urlparse(self.path).query)
         if "code" in query:
             OAuthCallbackHandler.auth_code = query["code"][0]
+            OAuthCallbackHandler.returned_state = query.get("state", [None])[0]
             self.send_response(200)
             self.send_header("Content-type", "text/html")
             self.end_headers()
@@ -55,6 +58,8 @@ class UnifiedAuth:
     """Unified authentication supporting both Tweepy and OAuth 2.0 PKCE."""
 
     TOKEN_URL = "https://api.twitter.com/2/oauth2/token"
+    HTTP_TIMEOUT = 30  # seconds, for token and user lookups
+    EXPIRY_MARGIN = 60  # refresh this many seconds before the access token expires
     AUTH_URL = "https://twitter.com/i/oauth2/authorize"
 
     def __init__(
@@ -86,6 +91,7 @@ class UnifiedAuth:
         self.token_file = token_file
         self.oauth2_access_token: str | None = None
         self.oauth2_refresh_token: str | None = None
+        self.oauth2_expires_at: float | None = None
 
         # Tweepy clients (lazy init)
         self._tweepy_client: object | None = None
@@ -180,7 +186,7 @@ class UnifiedAuth:
             # OAuth 2.0
             token = self.get_oauth2_access_token()
             headers = {"Authorization": f"Bearer {token}"}
-            resp = requests.get("https://api.twitter.com/2/users/me", headers=headers)
+            resp = requests.get("https://api.twitter.com/2/users/me", headers=headers, timeout=self.HTTP_TIMEOUT)
             resp.raise_for_status()
             data = resp.json()
             self._me_user_id = data["data"]["id"]
@@ -220,12 +226,19 @@ class UnifiedAuth:
         print("Opening browser for authorization...")
         webbrowser.open(auth_url)
 
+        OAuthCallbackHandler.auth_code = None
+        OAuthCallbackHandler.returned_state = None
         server = HTTPServer(("localhost", 8080), OAuthCallbackHandler)
         print("Waiting for callback on http://localhost:8080/callback...")
         server.handle_request()
 
         if not OAuthCallbackHandler.auth_code:
             raise RuntimeError("Authorization failed: no code received")
+
+        # Reject callbacks that were not started by this authorization request (CSRF).
+        returned_state = OAuthCallbackHandler.returned_state
+        if not isinstance(returned_state, str) or not secrets.compare_digest(returned_state, state):
+            raise RuntimeError("Authorization failed: state mismatch")
 
         return self._exchange_code(OAuthCallbackHandler.auth_code, verifier)
 
@@ -244,9 +257,9 @@ class UnifiedAuth:
         if self.client_secret:
             assert self.client_id is not None
             auth = (self.client_id, self.client_secret)
-            resp = requests.post(self.TOKEN_URL, data=data, headers=headers, auth=auth)
+            resp = requests.post(self.TOKEN_URL, data=data, headers=headers, auth=auth, timeout=self.HTTP_TIMEOUT)
         else:
-            resp = requests.post(self.TOKEN_URL, data=data, headers=headers)
+            resp = requests.post(self.TOKEN_URL, data=data, headers=headers, timeout=self.HTTP_TIMEOUT)
 
         resp.raise_for_status()
         token_data = resp.json()
@@ -279,9 +292,9 @@ class UnifiedAuth:
         if self.client_secret:
             assert self.client_id is not None
             auth = (self.client_id, self.client_secret)
-            resp = requests.post(self.TOKEN_URL, data=data, headers=headers, auth=auth)
+            resp = requests.post(self.TOKEN_URL, data=data, headers=headers, auth=auth, timeout=self.HTTP_TIMEOUT)
         else:
-            resp = requests.post(self.TOKEN_URL, data=data, headers=headers)
+            resp = requests.post(self.TOKEN_URL, data=data, headers=headers, timeout=self.HTTP_TIMEOUT)
 
         resp.raise_for_status()
         token_data = resp.json()
@@ -294,23 +307,41 @@ class UnifiedAuth:
         return self.oauth2_access_token
 
     def get_oauth2_access_token(self) -> str:
-        """Get valid OAuth 2.0 access token."""
+        """Get a valid OAuth 2.0 access token, refreshing it when it is about to expire."""
         if self.mode != "oauth2":
             raise RuntimeError("Not in OAuth 2.0 mode")
 
-        if self.oauth2_access_token:
-            return self.oauth2_access_token
+        if not self.oauth2_access_token:
+            self._load_tokens()
+        if not self.oauth2_access_token:
+            raise RuntimeError("No access token available. Run --authorize first.")
 
-        self._load_tokens()
-        if self.oauth2_access_token:
-            return self.oauth2_access_token
+        if self._access_token_expiring() and self.oauth2_refresh_token:
+            return self.refresh_oauth2_token()
+        return self.oauth2_access_token
 
-        raise RuntimeError("No access token available. Run --authorize first.")
+    def _access_token_expiring(self) -> bool:
+        """True when the stored expiry time is known and (almost) reached."""
+        if self.oauth2_expires_at is None:
+            return False
+        return time.time() >= self.oauth2_expires_at - self.EXPIRY_MARGIN
 
     def _save_tokens(self, token_data: dict) -> None:
-        """Save OAuth 2.0 tokens to file."""
-        with open(self.token_file, "w") as f:
-            json.dump(token_data, f, indent=2)
+        """Save OAuth 2.0 tokens to a file readable only by the current user."""
+        data = dict(token_data)
+        expires_in = data.get("expires_in")
+        if "expires_at" not in data and isinstance(expires_in, (int, float)):
+            data["expires_at"] = int(time.time()) + int(expires_in)
+        expires_at = data.get("expires_at")
+        self.oauth2_expires_at = float(expires_at) if isinstance(expires_at, (int, float)) else None
+
+        fd = os.open(self.token_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f, indent=2)
+        try:
+            os.chmod(self.token_file, 0o600)  # also tighten files created by older versions
+        except OSError:
+            pass
 
     def _load_tokens(self) -> None:
         """Load OAuth 2.0 tokens from file."""
@@ -322,3 +353,5 @@ class UnifiedAuth:
 
         self.oauth2_access_token = token_data.get("access_token")
         self.oauth2_refresh_token = token_data.get("refresh_token")
+        expires_at = token_data.get("expires_at")
+        self.oauth2_expires_at = float(expires_at) if isinstance(expires_at, (int, float)) else None

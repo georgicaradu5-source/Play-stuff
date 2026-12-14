@@ -7,6 +7,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from tests.oauth2_fakes import fake_oauth2_auth  # noqa: E402
+
 repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 src_dir = os.path.join(repo_root, "src")
 if src_dir not in sys.path:
@@ -81,7 +83,7 @@ def test_get_me_oauth2_not_authenticated():
     """Test get_me() in OAuth2 mode raises when not authenticated."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token=None)
+    auth = fake_oauth2_auth(None)
     client = XClient(auth)
 
     with pytest.raises(RuntimeError, match="Not authenticated"):
@@ -93,7 +95,7 @@ def test_get_me_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -127,7 +129,7 @@ def test_get_user_by_username_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -161,7 +163,7 @@ def test_get_tweet_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -204,7 +206,7 @@ def test_create_post_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -273,7 +275,7 @@ def test_search_recent_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -309,7 +311,7 @@ def test_search_recent_oauth2_pagination_stops_on_empty_tweets():
     try:
         reliability.requests = MockRequests()
 
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         result = client.search_recent("test", max_results=10)
@@ -347,7 +349,7 @@ def test_delete_post_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -381,7 +383,7 @@ def test_like_post_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -400,7 +402,7 @@ def test_like_post_oauth2_fetches_me_id_when_missing():
         return FakeResponse(404, {})
 
     with patch("reliability.requests", types.SimpleNamespace(request=mock_request, Timeout=TimeoutError, HTTPError=Exception)):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         # me_id is None initially
@@ -441,7 +443,7 @@ def test_unlike_post_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -460,7 +462,7 @@ def test_unlike_post_oauth2_fetches_me_id_when_missing():
         return FakeResponse(404, {})
 
     with patch("reliability.requests", types.SimpleNamespace(request=mock_request, Timeout=TimeoutError, HTTPError=Exception)):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         result = client.unlike_post("12345")
@@ -496,7 +498,7 @@ def test_retweet_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -515,7 +517,7 @@ def test_retweet_oauth2_fetches_me_id_when_missing():
         return FakeResponse(404, {})
 
     with patch("reliability.requests", types.SimpleNamespace(request=mock_request, Timeout=TimeoutError, HTTPError=Exception)):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         result = client.retweet("12345")
@@ -559,7 +561,7 @@ def test_unretweet_oauth2_fetches_me_id_when_missing():
         return FakeResponse(404, {})
 
     with patch("reliability.requests", types.SimpleNamespace(request=mock_request, Timeout=TimeoutError, HTTPError=Exception)):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         result = client.unretweet("12345")
@@ -595,7 +597,7 @@ def test_follow_user_oauth2_requests_not_installed():
     from x_client import XClient
 
     with patch("x_client.requests", None):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         with pytest.raises(RuntimeError, match="requests library not installed"):
@@ -614,7 +616,7 @@ def test_follow_user_oauth2_fetches_me_id_when_missing():
         return FakeResponse(404, {})
 
     with patch("reliability.requests", types.SimpleNamespace(request=mock_request, Timeout=TimeoutError, HTTPError=Exception)):
-        auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+        auth = fake_oauth2_auth("token")
         client = XClient(auth)
 
         result = client.follow_user("67890")
@@ -650,7 +652,7 @@ def test_upload_media_oauth2_not_implemented():
     """Test upload_media() in OAuth2 mode raises NotImplementedError."""
     from x_client import XClient
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth)
 
     with pytest.raises(NotImplementedError, match="OAuth 2.0 PKCE does not support v1.1 endpoints"):

@@ -9,6 +9,7 @@ src_dir = os.path.join(repo_root, "src")
 if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
 
+from tests.oauth2_fakes import fake_oauth2_auth  # noqa: E402
 from x_client import XClient  # noqa: E402
 
 
@@ -61,7 +62,7 @@ def test_upload_media_tweepy_success():
 
 
 def test_upload_media_oauth2_not_implemented():
-    auth = types.SimpleNamespace(mode="oauth2", access_token="tok")
+    auth = fake_oauth2_auth("tok")
     client = XClient(auth)
     try:
         client.upload_media("/tmp/foo.png")
@@ -78,7 +79,7 @@ def test_create_post_oauth2_payload_fields(monkeypatch):
 
     monkeypatch.setattr(rel, "requests", types.SimpleNamespace(request=fake_requests.request), raising=False)
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth)
 
     res = client.create_post(
@@ -130,7 +131,7 @@ def test_engagement_oauth2_like_unlike_retweet_follow(monkeypatch):
 
     monkeypatch.setattr(rel, "requests", types.SimpleNamespace(request=fake_requests.request), raising=False)
 
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth)
     client.me_id = "me"
 

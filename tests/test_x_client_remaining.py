@@ -198,7 +198,7 @@ class TestXClientOAuth2Paths:
         mock_request_with_retries.side_effect = [mock_response_1, mock_response_2]
 
         auth = UnifiedAuth(mode="oauth2", client_id="client123")
-        auth.access_token = "access_token"
+        auth.oauth2_access_token = "access_token"
 
         client = XClient(auth=auth, dry_run=False)
 
@@ -219,7 +219,7 @@ class TestXClientOAuth2Paths:
     def test_create_post_oauth2_no_requests_library(self):
         """Test create_post OAuth2 mode without requests library (covers line 237)."""
         auth = UnifiedAuth(mode="oauth2", client_id="client123")
-        auth.access_token = "access_token"
+        auth.oauth2_access_token = "access_token"
 
         client = XClient(auth=auth, dry_run=False)
 
@@ -230,7 +230,7 @@ class TestXClientOAuth2Paths:
     def test_delete_post_oauth2_no_requests_library(self):
         """Test delete_post OAuth2 mode without requests library (covers line 351)."""
         auth = UnifiedAuth(mode="oauth2", client_id="client123")
-        auth.access_token = "access_token"
+        auth.oauth2_access_token = "access_token"
 
         client = XClient(auth=auth, dry_run=False)
 
@@ -241,7 +241,7 @@ class TestXClientOAuth2Paths:
     def test_unlike_post_oauth2_no_requests_library(self):
         """Test unlike_post OAuth2 mode without requests library (covers line 415)."""
         auth = UnifiedAuth(mode="oauth2", client_id="client123")
-        auth.access_token = "access_token"
+        auth.oauth2_access_token = "access_token"
 
         client = XClient(auth=auth, dry_run=False)
         client.me_id = "user123"
@@ -253,7 +253,7 @@ class TestXClientOAuth2Paths:
     def test_unretweet_oauth2_no_requests_library(self):
         """Test unretweet OAuth2 mode without requests library (covers line 478)."""
         auth = UnifiedAuth(mode="oauth2", client_id="client123")
-        auth.access_token = "access_token"
+        auth.oauth2_access_token = "access_token"
 
         client = XClient(auth=auth, dry_run=False)
         client.me_id = "user123"

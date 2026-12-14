@@ -332,19 +332,19 @@ def test_oauth2_refresh_preserves_refresh_token():
 # ==================== File I/O Tests ====================
 
 
-def test_save_tokens():
-    """Test _save_tokens writes to file."""
-    token_data = {"access_token": "test", "refresh_token": "refresh"}
+def test_save_tokens(tmp_path):
+    """Test _save_tokens writes the tokens and an absolute expiry time."""
+    token_file = tmp_path / "test.json"
+    token_data = {"access_token": "test", "refresh_token": "refresh", "expires_in": 7200}
 
-    with patch("builtins.open", mock_open()) as mock_file:
-        auth = UnifiedAuth(mode="oauth2", token_file="test.json")
-        auth._save_tokens(token_data)
+    auth = UnifiedAuth(mode="oauth2", token_file=str(token_file))
+    auth._save_tokens(token_data)
 
-        mock_file.assert_called_once_with("test.json", "w")
-        handle = mock_file()
-        written_data = "".join(call.args[0] for call in handle.write.call_args_list)
-        assert "test" in written_data
-        assert "refresh" in written_data
+    saved = json.loads(token_file.read_text())
+    assert saved["access_token"] == "test"
+    assert saved["refresh_token"] == "refresh"
+    assert saved["expires_at"] > 7000
+    assert auth.oauth2_expires_at == saved["expires_at"]
 
 
 def test_load_tokens_file_exists():

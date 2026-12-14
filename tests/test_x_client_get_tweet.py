@@ -9,6 +9,7 @@ src_dir = os.path.join(repo_root, "src")
 if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
 
+from tests.oauth2_fakes import fake_oauth2_auth  # noqa: E402
 from x_client import XClient  # noqa: E402
 
 
@@ -54,7 +55,7 @@ def test_get_tweet_uses_retries_and_timeout(monkeypatch):
     monkeypatch.setattr(rel, "requests", types.SimpleNamespace(request=fake_requests.request), raising=False)
 
     # Create client with oauth2 mode
-    auth = types.SimpleNamespace(mode="oauth2", access_token="token")
+    auth = fake_oauth2_auth("token")
     client = XClient(auth)
 
     res = client.get_tweet("42")

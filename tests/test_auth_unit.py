@@ -65,7 +65,7 @@ def test_exchange_code_saves_tokens(monkeypatch, tmp_path):
 
     captured = {}
 
-    def fake_post(url, data=None, headers=None, auth=None):  # noqa: D401
+    def fake_post(url, data=None, headers=None, auth=None, timeout=None):  # noqa: D401
         captured["data"] = data
         return DummyResp(200, {"access_token": "A", "refresh_token": "R"})
 
@@ -86,7 +86,7 @@ def test_refresh_oauth2_token(monkeypatch, tmp_path):
     token_file.write_text(json.dumps({"access_token": "OLD", "refresh_token": "REF"}))
     ua = UnifiedAuth(mode="oauth2", client_id="cid", token_file=str(token_file))
 
-    def fake_post(url, data=None, headers=None, auth=None):
+    def fake_post(url, data=None, headers=None, auth=None, timeout=None):
         assert data["grant_type"] == "refresh_token"
         return DummyResp(200, {"access_token": "NEW", "refresh_token": "REF2"})
 
@@ -115,7 +115,7 @@ def test_get_me_user_id_oauth2(monkeypatch):
     ua = UnifiedAuth(mode="oauth2", client_id="cid")
     ua.oauth2_access_token = "TOKEN123"
 
-    def fake_get(url, headers=None):
+    def fake_get(url, headers=None, timeout=None):
         assert headers["Authorization"].startswith("Bearer ")
         return DummyResp(200, {"data": {"id": "555"}})
 

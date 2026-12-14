@@ -17,7 +17,9 @@ class DummyAuth(UnifiedAuth):  # type: ignore[misc]
 
     def __init__(self):
         self.mode = "oauth2"
-        self.access_token = "tok123"
+        self.oauth2_access_token = "tok123"
+        self.oauth2_refresh_token = None
+        self.oauth2_expires_at = None
 
     # Tweepy paths unused; provide dummies.
     def get_tweepy_client(self):  # pragma: no cover - not used here
