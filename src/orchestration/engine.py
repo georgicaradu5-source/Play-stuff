@@ -9,8 +9,7 @@ from datetime import datetime
 from datetime import time as dtime
 from typing import TYPE_CHECKING, Any
 
-from business.content import choose_template
-from business.content import helpful_reply
+from business.content import choose_template, helpful_reply
 from business.filters import should_act_on_post
 from logger import get_logger
 from storage import Storage

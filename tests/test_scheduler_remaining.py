@@ -174,7 +174,7 @@ class TestRunSchedulerEdgeCases:
         mock_span.__exit__ = MagicMock(return_value=False)
 
         # Execute on a Saturday (day 6)
-        with patch("scheduler.datetime") as mock_dt:
+        with patch("orchestration.engine.datetime") as mock_dt:
             mock_dt.today.return_value.isoweekday.return_value = 6  # Saturday
             mock_dt.now.return_value.strftime.return_value = "2025-11-08 10:00:00"
 

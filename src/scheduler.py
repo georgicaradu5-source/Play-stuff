@@ -7,7 +7,8 @@ related helpers. All functions delegate to orchestration equivalents.
 
 from __future__ import annotations
 
-from datetime import datetime, time as dtime
+from datetime import datetime
+from datetime import time as dtime
 
 from business.content import choose_template  # legacy template hook for tests
 from orchestration import act_on_search

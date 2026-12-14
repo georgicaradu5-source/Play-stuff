@@ -5,8 +5,6 @@ from __future__ import annotations
 from business.content import REPLY_TEMPLATES, TEMPLATES, choose_template, helpful_reply, make_post
 from orchestration.engine import act_on_search as _engine_act_on_search
 
-
-
 # Re-export from business layer for backward compatibility
 __all__ = [
     "TEMPLATES",
