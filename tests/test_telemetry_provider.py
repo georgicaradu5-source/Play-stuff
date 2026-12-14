@@ -2,7 +2,7 @@ import pytest
 
 
 def test_provider_console_exporter_silent(monkeypatch):
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
     from src.telemetry_core.providers import opentelemetry_provider as prov
 
     # Replace ConsoleSpanExporter with a no-op to avoid I/O on closed file warnings
@@ -60,7 +60,7 @@ def test_provider_console_exporter_silent(monkeypatch):
 
 def test_provider_otlp_branch_silent(monkeypatch):
     # Only run if otel is available
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
     from src.telemetry_core.providers import opentelemetry_provider as prov
 
     class DummyOTLP:
@@ -121,7 +121,7 @@ def test_provider_otlp_branch_silent(monkeypatch):
 
 def test_provider_otlp_exporter_failure(monkeypatch):
     """If OTLP exporter construction fails, the error should propagate."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
     from src.telemetry_core.providers import opentelemetry_provider as prov
 
     class FailingOTLP:
@@ -156,7 +156,7 @@ def test_provider_otlp_exporter_failure(monkeypatch):
 
 def test_provider_shutdown_ignores_provider_exception(monkeypatch):
     """Shutdown should swallow provider.shutdown exceptions (console branch)."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
     from src.telemetry_core.providers import opentelemetry_provider as prov
 
     class FakeTracerProvider:
@@ -213,7 +213,7 @@ def test_provider_otlp_import_error_fallback(monkeypatch):
     """If OTLP import fails, ImportError should be raised (no fallback)."""
     import builtins
 
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
     from src.telemetry_core.providers import opentelemetry_provider as prov
 
     # Simulate import error for OTLP exporter

@@ -255,9 +255,8 @@ python src/main.py --safety print-learning
 **Stop everything immediately:**
 ```bash
 # Disable all workflows
-gh workflow disable-workflow deploy-production.yml
-gh workflow disable-workflow deploy-staging.yml
-gh workflow disable-workflow auto-merge.yml
+gh workflow disable live-post.yml
+gh workflow disable ci-free-mode-dryrun.yml
 
 # Cancel running jobs
 gh run list --status in_progress --json databaseId --jq '.[].databaseId' | xargs -I {} gh run cancel {}
@@ -269,9 +268,8 @@ gh run list --status in_progress --json databaseId --jq '.[].databaseId' | xargs
 python src/main.py --dry-run --mode both
 
 # Re-enable workflows gradually
-gh workflow enable deploy-staging.yml
-gh workflow enable deploy-production.yml
-gh workflow enable auto-merge.yml
+gh workflow enable ci-free-mode-dryrun.yml
+gh workflow enable live-post.yml
 ```
 
 ## [OK] Success Criteria
