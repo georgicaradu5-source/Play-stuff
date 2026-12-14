@@ -37,7 +37,7 @@ def test_telemetry_disabled_explicitly():
 
 def test_telemetry_enabled_with_otel_installed():
     """When ENABLE_TELEMETRY=true and OTel is installed, telemetry initializes successfully."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
 
     from src.telemetry import init_telemetry, is_telemetry_enabled
 
@@ -51,7 +51,7 @@ def test_telemetry_enabled_with_otel_installed():
 
 def test_get_tracer_returns_valid_tracer():
     """get_tracer() returns a tracer that can create spans."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
 
     from src.telemetry import get_tracer, init_telemetry
 
@@ -67,7 +67,7 @@ def test_get_tracer_returns_valid_tracer():
 
 def test_spans_captured_with_in_memory_exporter():
     """Spans are captured using InMemorySpanExporter for hermetic testing."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
 
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -98,7 +98,7 @@ def test_spans_captured_with_in_memory_exporter():
 
 def test_log_correlation_when_span_active():
     """Log records include trace_id and span_id when a span is active."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
 
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -158,7 +158,7 @@ def test_log_correlation_when_span_active():
 
 def test_log_correlation_when_no_span_active():
     """Log records have None trace_id/span_id when no span is active."""
-    pytest.importorskip("opentelemetry")
+    pytest.importorskip("opentelemetry.sdk")
 
     from src.logging_setup import attach_tracecontext_to_logs
     from src.telemetry import init_telemetry

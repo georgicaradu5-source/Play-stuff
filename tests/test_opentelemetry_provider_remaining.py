@@ -1,8 +1,12 @@
 from typing import Any
 
-from opentelemetry import trace
+import pytest
 
-from telemetry_core.providers.opentelemetry_provider import create_opentelemetry
+pytest.importorskip("opentelemetry.sdk")
+
+from opentelemetry import trace  # noqa: E402
+
+from telemetry_core.providers.opentelemetry_provider import create_opentelemetry  # noqa: E402
 
 
 def _patch_provider_shutdown_to_raise(telemetry: Any) -> None:

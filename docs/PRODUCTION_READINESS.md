@@ -13,7 +13,7 @@ This document summarizes the operational, security, and quality gates required f
 
 ## CI/CD
 
-- Required checks: "Unit Tests (pytest)", "Dry-Run Gate (Safety Validation)"
+- Required checks: `test` and `dry-run-gate` (both defined in `.github/workflows/ci.yml`)
 - Release notes: automated via Release Drafter (drafts on push to `main`)
 - Dependency updates: Dependabot for pip and GitHub Actions (weekly)
 - Security scanning: CodeQL (weekly + on PR)

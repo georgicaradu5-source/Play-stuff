@@ -1,5 +1,6 @@
 """Tests for telemetry.py context managers and helper functions."""
 
+import contextlib
 import os
 import sys
 from unittest.mock import patch
@@ -57,8 +58,15 @@ def test_start_span_context_manager_without_opentelemetry():
     """Test start_span() returns no-op context manager when OpenTelemetry is missing."""
     import telemetry
 
-    # Patch at the point of use within the function
-    with patch("opentelemetry.trace.get_tracer", side_effect=ImportError):
+    # Simulate a missing OpenTelemetry; if it really is missing, no patch is needed
+    try:
+        import opentelemetry.trace  # noqa: F401
+
+        missing_otel = patch("opentelemetry.trace.get_tracer", side_effect=ImportError)
+    except ImportError:
+        missing_otel = contextlib.nullcontext()
+
+    with missing_otel:
         # Should use the no-op fallback
         cm = telemetry.start_span("test-span")
 

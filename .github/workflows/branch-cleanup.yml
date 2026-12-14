@@ -1,0 +1,146 @@
+name: Branch Cleanup
+
+# Deletes old branches that are no longer needed.
+#
+# A branch is deleted only when ALL of these hold:
+#   - it is not the default branch (main) and it is not protected
+#   - no pull request is open from it
+#   - it is an "auto/..." branch whose last commit is older than AUTO_MAX_AGE_DAYS,
+#     OR its work is fully merged into main and its last commit is older than
+#     MERGED_MAX_AGE_DAYS
+# Branches with unmerged work and "dependabot/..." branches are never touched.
+#
+# Manual runs can instead be given a list of branch names ("branches" input).
+# Then only those branches are deleted, with no age or merge check, but the
+# safety rules still apply: never main, protected or open-pull-request branches.
+#
+# Dry-run mode only lists what would be deleted (see the run summary).
+# Scheduled runs use SCHEDULED_DRY_RUN below; manual runs ask for it.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'   # every Monday, 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: only list branches, do not delete"
+        type: boolean
+        default: true
+      branches:
+        description: "Optional: only these branches (names separated by spaces or commas)"
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+
+env:
+  SCHEDULED_DRY_RUN: 'false'  # set to 'true' to only list branches on scheduled runs
+  AUTO_MAX_AGE_DAYS: '7'
+  MERGED_MAX_AGE_DAYS: '30'
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find and delete old branches
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const dryRun = context.eventName === 'workflow_dispatch'
+              ? String(context.payload.inputs.dry_run) !== 'false'
+              : process.env.SCHEDULED_DRY_RUN !== 'false';
+            const autoMaxDays = Number(process.env.AUTO_MAX_AGE_DAYS);
+            const mergedMaxDays = Number(process.env.MERGED_MAX_AGE_DAYS);
+            const DAY = 24 * 60 * 60 * 1000;
+            const listed = context.eventName === 'workflow_dispatch'
+              ? String(context.payload.inputs.branches || '').split(/[\s,]+/).filter(Boolean)
+              : [];
+            const listedSet = new Set(listed);
+
+            const { data: repoInfo } = await github.rest.repos.get({ owner, repo });
+            const defaultBranch = repoInfo.default_branch;
+
+            const allBranches = await github.paginate(github.rest.repos.listBranches, { owner, repo, per_page: 100 });
+            const branches = listed.length ? allBranches.filter(b => listedSet.has(b.name)) : allBranches;
+            const notFound = listed.filter(n => !allBranches.some(b => b.name === n));
+            const openPulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+            const prHeads = new Set(openPulls
+              .filter(pr => pr.head.repo && pr.head.repo.full_name === `${owner}/${repo}`)
+              .map(pr => pr.head.ref));
+
+            const toDelete = [];
+            const kept = { protected: 0, openPr: 0, dependabot: 0, unmerged: 0, tooNew: 0 };
+
+            for (const b of branches) {
+              const name = b.name;
+              if (name === defaultBranch) continue;
+              if (b.protected) { kept.protected++; continue; }
+              if (prHeads.has(name)) { kept.openPr++; continue; }
+              if (listed.length) { toDelete.push({ name, ageDays: '-', reason: 'listed manually' }); continue; }
+              if (name.startsWith('dependabot/')) { kept.dependabot++; continue; }
+
+              const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: b.commit.sha });
+              const date = new Date(commit.commit.committer.date);
+              const ageDays = Math.floor((Date.now() - date.getTime()) / DAY);
+
+              if (name.startsWith('auto/')) {
+                if (ageDays > autoMaxDays) toDelete.push({ name, ageDays, reason: 'automatic branch' });
+                else kept.tooNew++;
+                continue;
+              }
+
+              // Only remove a work branch if everything on it is already in main.
+              const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({
+                owner, repo, basehead: `${defaultBranch}...${b.commit.sha}`, per_page: 1,
+              });
+              if (cmp.ahead_by > 0) { kept.unmerged++; continue; }
+              if (ageDays > mergedMaxDays) toDelete.push({ name, ageDays, reason: 'fully merged into ' + defaultBranch });
+              else kept.tooNew++;
+            }
+
+            const deleted = [];
+            const failed = [];
+            if (!dryRun) {
+              for (const item of toDelete) {
+                try {
+                  await github.rest.git.deleteRef({ owner, repo, ref: `heads/${item.name}` });
+                  deleted.push(item);
+                } catch (err) {
+                  failed.push({ ...item, error: err.message });
+                }
+              }
+            }
+
+            const s = core.summary;
+            s.addHeading(dryRun ? 'Branch cleanup - DRY RUN (nothing deleted)' : 'Branch cleanup');
+            s.addRaw(`Branches checked: ${branches.length}. `
+              + (dryRun ? `Would delete: ${toDelete.length}.` : `Deleted: ${deleted.length}. Failed: ${failed.length}.`), true);
+            s.addRaw(`Kept - protected: ${kept.protected}, open pull request: ${kept.openPr}, `
+              + `dependabot: ${kept.dependabot}, unmerged work: ${kept.unmerged}, too recent: ${kept.tooNew}.`, true);
+            const list = dryRun ? toDelete : deleted;
+            if (list.length) {
+              s.addTable([
+                [{ data: 'Branch', header: true }, { data: 'Age (days)', header: true }, { data: 'Reason', header: true }],
+                ...list.map(i => [i.name, String(i.ageDays), i.reason]),
+              ]);
+            }
+            if (notFound.length) {
+              s.addHeading('Listed but not found', 3);
+              s.addList(notFound);
+            }
+            if (failed.length) {
+              s.addHeading('Could not delete', 3);
+              s.addList(failed.map(f => `${f.name}: ${f.error}`));
+            }
+            await s.write();
+
+            core.info(`${dryRun ? 'Would delete' : 'Deleted'} ${list.length} branch(es).`);
+            if (failed.length) core.setFailed(`${failed.length} branch(es) could not be deleted.`);
